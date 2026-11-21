@@ -135,6 +135,9 @@ export function resolveGeminiStudioModel(modelId?: string): GeminiStudioResolved
   if (clean === 'gemini-4-hydrogen' || clean === 'gemni-4-hydrogen') {
     return { wireModel: 'gemini-4-hydrogen' };
   }
+  if (clean === 'gemini-4-neon' || clean === 'gemni-4-neon') {
+    return { wireModel: 'gemini-4-neon' };
+  }
   return null;
 }
 
