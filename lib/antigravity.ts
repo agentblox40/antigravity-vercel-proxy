@@ -221,13 +221,8 @@ let cachedAccounts: AccountConfig[] | null = null;
 let nextAccountIdx = 0;
 
 export function getAccounts(): AccountConfig[] {
-  // Antigravity Google OAuth pool disabled by default to protect accounts;
-  // set ENABLE_ANTIGRAVITY_OAUTH=true in env to re-enable.
-  if (process.env.ENABLE_ANTIGRAVITY_OAUTH !== 'true') {
-    cachedAccounts = [];
-    return [];
-  }
   if (cachedAccounts && cachedAccounts.length > 0) return cachedAccounts;
+  const allowAllOAuth = process.env.ENABLE_ALL_ANTIGRAVITY_OAUTH === 'true';
   const accounts: AccountConfig[] = [];
   for (let i = 1; i <= 20; i++) {
     const token = (process.env[`ACCOUNT_${i}_REFRESH_TOKEN`] || '').trim();
@@ -235,6 +230,9 @@ export function getAccounts(): AccountConfig[] {
     const name = (process.env[`ACCOUNT_${i}_NAME`] || `Account ${i}`).trim();
     if (isBannedAccount(name)) {
       console.warn(`[Proxy Security]: Account #${i} (${name}) is banned and has been excluded from the pool.`);
+      continue;
+    }
+    if (!allowAllOAuth && !name.toLowerCase().includes('yashv0961')) {
       continue;
     }
     const projectId = (process.env[`ACCOUNT_${i}_PROJECT_ID`] || 'aicode-consumers').trim();
@@ -443,8 +441,16 @@ export function resolveWireModel(modelId?: string): {
     }
   }
 
-  // 0. Kars Pool (Gemini 4 Hydrogen & Argon strictly pinned to acc-6 + acc-8)
+  // 0. Gemini 4 Hydrogen (CloudCode PA pinned strictly to yashv0961@gmail.com)
   if (
+    clean === 'gemini-4-hydrogen' ||
+    clean === 'gemni-4-hydrogen' ||
+    clean === 'hydrogen' ||
+    clean === 'gemini-4-hydrogen-low' ||
+    clean === 'gemini-4-hydrogen-medium' ||
+    clean === 'gemini-4-hydrogen-high' ||
+    clean === 'gemini-4-hydrogen-xhigh' ||
+    clean === 'gemini-4-hydrogen-extra' ||
     clean === 'kars-hydrogen' ||
     clean === 'kars-hydrogen-low' ||
     clean === 'kars-hydrogen-medium' ||
@@ -462,7 +468,7 @@ export function resolveWireModel(modelId?: string): {
     return {
       wireModel: `gemini-4-hydrogen-${suffix}`,
       defaultThinkingBudget: 0,
-      targetAccounts: ['acc-8', 'geminifourargon@gmail.com'],
+      targetAccounts: ['yashv0961@gmail.com'],
       isDedicatedCohort: true,
       useThinkingLevel: true,
     };
