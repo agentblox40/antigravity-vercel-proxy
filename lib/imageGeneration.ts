@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { getAccounts, pickAccount, getAccessToken, getAntigravityHeaders } from './antigravity';
 
-export const ALLOWED_IMAGE_MODEL = 'gemini-3.1-flash-image';
+export const ALLOWED_IMAGE_MODEL = 'gemini-nano-banana-3';
 
 const UPSTREAM_URLS = [
   'https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse',
