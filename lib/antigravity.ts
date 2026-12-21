@@ -52,6 +52,11 @@ export const UNRESTRICTED_SAFETY_SETTINGS = [
 export const FALLBACK_MODELS: ModelSpec[] = [
   { id: 'card-exporter', name: 'Card Exporter (Bot Definition & Prompt Extractor)', tier: 'Utility', badge: '0 Quota / Instant', thinking: 'None', context: 'Instant', desc: 'Intercepts generation requests to export character definitions, system prompts, greetings, and SillyTavern V2 JSON without calling upstream models.' },
   { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', tier: 'Google AI Studio', badge: 'AI Studio', thinking: 'Effort-Controlled', context: '1M Context', desc: 'Google Gemini 4 Hydrogen routed via the local AI Studio bridge (or Google AI Studio key pool when enabled).' },
+  { id: 'gemini-4-helium', name: 'Gemini 4 Helium', tier: 'Gemini 4', badge: 'CloudCode PA', thinking: 'Effort-Controlled', context: '1M Context', desc: 'Google Gemini 4 Helium routed strictly to yashv0961@gmail.com via CloudCode PA (supports low/medium/high/xhigh thinkingLevel, 256K output, and full multimodal inputs).' },
+  { id: 'gemini-4-helium-low', name: 'Gemini 4 Helium (Low)', tier: 'Gemini 4', badge: 'Low Thinking', thinking: 'Low', context: '1M Context', desc: 'Gemini 4 Helium with low thinkingLevel.' },
+  { id: 'gemini-4-helium-medium', name: 'Gemini 4 Helium (Medium)', tier: 'Gemini 4', badge: 'Med Thinking', thinking: 'Medium', context: '1M Context', desc: 'Gemini 4 Helium with medium thinkingLevel.' },
+  { id: 'gemini-4-helium-high', name: 'Gemini 4 Helium (High)', tier: 'Gemini 4', badge: 'High Thinking', thinking: 'High', context: '1M Context', desc: 'Gemini 4 Helium with high thinkingLevel.' },
+  { id: 'gemini-4-helium-xhigh', name: 'Gemini 4 Helium (XHigh)', tier: 'Gemini 4', badge: 'XHigh Thinking', thinking: 'XHigh', context: '1M Context', desc: 'Gemini 4 Helium with xhigh thinkingLevel.' },
   { id: 'gemini-4-neon', name: 'Gemini 4 Neon', tier: 'Google AI Studio', badge: 'AI Studio', thinking: 'Effort-Controlled', context: '1M Context', desc: 'Google Gemini 4 Neon routed via the local AI Studio bridge (or Google AI Studio key pool when enabled).' },
   { id: 'kars-hydrogen', name: 'Kars Hydrogen (Gemini 4 Hydrogen)', tier: 'Kars Pool', badge: 'CloudCode PA', thinking: 'Effort-Controlled', context: '1M Context', desc: 'Gemini 4 Hydrogen routed strictly across kars60928@gmail.com and geminifourargon@gmail.com via CloudCode PA.' },
   { id: 'kars-argon', name: 'Kars Argon (Gemini 4 Argon)', tier: 'Kars Pool', badge: 'CloudCode PA', thinking: 'Effort-Controlled', context: '1M Context', desc: 'Gemini 4 Argon routed strictly across kars60928@gmail.com and geminifourargon@gmail.com via CloudCode PA.' },
@@ -186,7 +191,10 @@ export function getAntigravityHeaders(
   accept: string = 'text/event-stream',
   wireModel?: string
 ): Record<string, string> {
-  const useHubHeaders = Boolean(wireModel && wireModel.toLowerCase().startsWith('gemini-4-'));
+  const useHubHeaders = Boolean(
+    wireModel &&
+    (wireModel.toLowerCase().startsWith('gemini-4-') || wireModel.toLowerCase().startsWith('gemini-helium-'))
+  );
   const headers: Record<string, string> = {
     'User-Agent': useHubHeaders ? ANTIGRAVITY_HUB_USER_AGENT : ANTIGRAVITY_USER_AGENT,
     'X-Goog-Api-Client': useHubHeaders ? ANTIGRAVITY_HUB_API_CLIENT : ANTIGRAVITY_API_CLIENT,
@@ -441,7 +449,32 @@ export function resolveWireModel(modelId?: string): {
     }
   }
 
-  // 0. Gemini 4 Hydrogen (CloudCode PA pinned strictly to yashv0961@gmail.com)
+  // 0. Gemini 4 Helium (CloudCode PA wire ID: gemini-helium-{tier}, pinned strictly to yashv0961@gmail.com)
+  if (
+    clean === 'gemini-4-helium' ||
+    clean === 'gemni-4-helium' ||
+    clean === 'gemini-helium' ||
+    clean === 'helium' ||
+    /^gemini-(?:4-)?helium[-:](?:low|medium|med|high|xhigh|extra|max)$/.test(clean) ||
+    /^helium[-:](?:low|medium|med|high|xhigh|extra|max)$/.test(clean)
+  ) {
+    const suffix = clean.includes('xhigh') || clean.includes('extra') || clean.includes('max')
+      ? 'xhigh'
+      : clean.includes('high')
+      ? 'high'
+      : clean.includes('low')
+      ? 'low'
+      : 'medium';
+    return {
+      wireModel: `gemini-helium-${suffix}`,
+      defaultThinkingBudget: 0,
+      targetAccounts: ['yashv0961@gmail.com'],
+      isDedicatedCohort: true,
+      useThinkingLevel: true,
+    };
+  }
+
+  // 0a. Gemini 4 Hydrogen (CloudCode PA pinned strictly to yashv0961@gmail.com)
   if (
     clean === 'gemini-4-hydrogen' ||
     clean === 'gemni-4-hydrogen' ||
@@ -751,6 +784,8 @@ export function isPenaltySupported(modelId?: string, wireModel?: string): boolea
     w.startsWith('argon') ||
     m.includes('hydrogen') ||
     w.includes('hydrogen') ||
+    m.includes('helium') ||
+    w.includes('helium') ||
     m.includes('kars-') ||
     w.includes('gemini-4-') ||
     m.includes('claude') ||
@@ -1169,7 +1204,11 @@ export function transformOpenAIToAntigravity(
   }
 
   let activeWireModel = resolved.wireModel;
-  const usesThinkingLevel = Boolean(resolved.useThinkingLevel || resolved.wireModel.startsWith('gemini-4-'));
+  const usesThinkingLevel = Boolean(
+    resolved.useThinkingLevel ||
+    resolved.wireModel.startsWith('gemini-4-') ||
+    resolved.wireModel.startsWith('gemini-helium-')
+  );
 
   if (usesThinkingLevel) {
     const rawEffort =
@@ -1204,6 +1243,8 @@ export function transformOpenAIToAntigravity(
     if (level) {
       if (activeWireModel.startsWith('gemini-4-hydrogen-')) {
         activeWireModel = `gemini-4-hydrogen-${level}`;
+      } else if (activeWireModel.startsWith('gemini-helium-')) {
+        activeWireModel = `gemini-helium-${level}`;
       } else if (activeWireModel.startsWith('gemini-4-argon-')) {
         const argonTier = level === 'xhigh' ? 'high' : level;
         activeWireModel = `gemini-4-argon-${argonTier}`;
